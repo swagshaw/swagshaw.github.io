@@ -103,14 +103,15 @@ Han Yin, **<u>Yang Xiao</u>**, Rohan Kumar Das, Jisheng Bai, Haohe Liu, Wenwu Wa
 </div>
 </div>
 
-<div class='paper-box'><div class='paper-box-image'><div><div class="badge">SPL 2025</div><img src='/images/xlsr_mamba_plot.png' alt="sym" width="100%"></div></div>
+<div class='paper-box'><div class='paper-box-image'><div><div class="badge">arXiv 2026</div><img src='/images/VeriSpoof.jpg' alt="sym" width="100%"></div></div>
 <div class='paper-box-text' markdown="1">
 
-[XLSR-Mamba: A Dual-Column Bidirectional State Space Model for Spoofing Attack Detection](https://ieeexplore.ieee.org/document/10909468)
+[VeriSpoof: Beyond Real or Fake with One Audio LLM](https://arxiv.org/pdf/2611.04634)
 
-**<u>Yang Xiao</u>**, Rohan Kumar Das.
+**<u>Yang Xiao</u>**, Ting Dang.
 
-[**Code**](https://github.com/swagshaw/XLSR-Mamba/)
+[**Project**](https://swagshaw.github.io/verispoof/) | [**Code**](https://github.com/swagshaw/verispoof) | [**Model**](https://huggingface.co/AustinXiao/VeriSpoof-Plus) | [**Blog**](https://huggingface.co/blog/AustinXiao/verispoof-beyond-real-or-fake-with-one-audio-llm)
+- One open-weight audio LLM for speech deepfake forensics: detection, localization, source attribution and explanation; #1 open-weight on Speech-DF-Arena with 2.14% EER.
 </div>
 </div>
 
@@ -242,6 +243,11 @@ Han Yin, **<u>Yang Xiao</u>**, Rohan Kumar Das, Jisheng Bai, Haohe Liu, Wenwu Wa
   Han Yin, **<u>Yang Xiao</u>**, Rohan Kumar Das, Jisheng Bai, Ting Dang<br>
   ICASSP 2026<br>
   [[paper](https://arxiv.org/pdf/2512.24140)]
+
+- **XLSR-Mamba: A Dual-Column Bidirectional State Space Model for Spoofing Attack Detection**<br>
+  **<u>Yang Xiao</u>**, Rohan Kumar Das<br>
+  SPL 2025<br>
+  [[paper](https://ieeexplore.ieee.org/document/10909468)] [[code](https://github.com/swagshaw/XLSR-Mamba/)]
 
 - **Multilingual Source Tracing of Speech Deepfakes: A First Benchmark**<br>
   Xi Xuan, **<u>Yang Xiao</u>**, Rohan Kumar Das, Tomi Kinnunen<br>
