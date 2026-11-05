@@ -91,18 +91,6 @@ Hongyu Jin\*, Siyi Wang\*, **<u>Yang Xiao</u>\***, Jiaheng Dong\*, Shihong Tan, 
 </div>
 </div>
 
-<div class='paper-box'><div class='paper-box-image'><div><div class="badge">INTERSPEECH 2025</div><img src='/images/EnvSDD.png' alt="sym" width="100%"></div></div>
-<div class='paper-box-text' markdown="1">
-
-[EnvSDD: Benchmarking Environmental Sound Deepfake Detection](https://www.isca-archive.org/interspeech_2025/yin25_interspeech.pdf)
-
-Han Yin, **<u>Yang Xiao</u>**, Rohan Kumar Das, Jisheng Bai, Haohe Liu, Wenwu Wang, Mark D Plumbley.
-
-[**Project**](https://envsdd.github.io/) | [**Code**](https://github.com/apple-yinhan/EnvSDD/) | [**Dataset**](https://huggingface.co/datasets/EnvSDD/EnvSDD)
-- The first large-scale curated dataset designed for Environmental Sound Deepfake Detection.
-</div>
-</div>
-
 <div class='paper-box'><div class='paper-box-image'><div><div class="badge">arXiv 2026</div><img src='/images/VeriSpoof.jpg' alt="sym" width="100%"></div></div>
 <div class='paper-box-text' markdown="1">
 
@@ -112,6 +100,18 @@ Han Yin, **<u>Yang Xiao</u>**, Rohan Kumar Das, Jisheng Bai, Haohe Liu, Wenwu Wa
 
 [**Project**](https://swagshaw.github.io/verispoof/) | [**Code**](https://github.com/swagshaw/verispoof) | [**Model**](https://huggingface.co/AustinXiao/VeriSpoof-Plus) | [**Blog**](https://huggingface.co/blog/AustinXiao/verispoof-beyond-real-or-fake-with-one-audio-llm)
 - One open-weight audio LLM for speech deepfake forensics: detection, localization, source attribution and explanation; #1 open-weight on Speech-DF-Arena with 2.14% EER.
+</div>
+</div>
+
+<div class='paper-box'><div class='paper-box-image'><div><div class="badge">INTERSPEECH 2025</div><img src='/images/EnvSDD.png' alt="sym" width="100%"></div></div>
+<div class='paper-box-text' markdown="1">
+
+[EnvSDD: Benchmarking Environmental Sound Deepfake Detection](https://www.isca-archive.org/interspeech_2025/yin25_interspeech.pdf)
+
+Han Yin, **<u>Yang Xiao</u>**, Rohan Kumar Das, Jisheng Bai, Haohe Liu, Wenwu Wang, Mark D Plumbley.
+
+[**Project**](https://envsdd.github.io/) | [**Code**](https://github.com/apple-yinhan/EnvSDD/) | [**Dataset**](https://huggingface.co/datasets/EnvSDD/EnvSDD)
+- The first large-scale curated dataset designed for Environmental Sound Deepfake Detection.
 </div>
 </div>
 
