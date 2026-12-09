@@ -1,64 +1,139 @@
-from scholarly import scholarly, ProxyGenerator
+"""Fetch Google Scholar profile stats and write them as JSON for the website.
+
+Pages are fetched through ScraperAPI's HTTP API when SCRAPER_API_KEY is set
+(Google Scholar blocks GitHub Actions IPs), otherwise directly.
+"""
 import json
-from datetime import datetime
 import os
+import re
 import sys
+from datetime import datetime
 
+import requests
+from bs4 import BeautifulSoup
 
-def fetch_author(scholar_id):
-    """Try ScraperAPI (if a key is set), then a direct connection, then free proxies."""
-    strategies = [("direct", None), ("free proxies", "free")]
-    scraper_api_key = os.environ.get("SCRAPER_API_KEY")
-    if scraper_api_key:
-        strategies.insert(0, ("ScraperAPI", "scraperapi"))
-    for name, mode in strategies:
-        try:
-            print(f"正在查找作者信息 ({name})...")
-            if mode == "scraperapi":
-                pg = ProxyGenerator()
-                if not pg.ScraperAPI(scraper_api_key):
-                    raise RuntimeError("ScraperAPI setup failed (check the API key)")
-                # Pass pg as the secondary too; otherwise scholarly tries FreeProxies,
-                # which crashes when the free proxy list is empty.
-                scholarly.use_proxy(pg, pg)
-            elif mode == "free":
-                pg = ProxyGenerator()
-                pg.FreeProxies()
-                scholarly.use_proxy(pg)
-            author = scholarly.search_author_id(scholar_id)
-            print("正在填充作者详细信息...")
-            scholarly.fill(author, sections=["basics", "indices", "counts", "publications"])
-            return author
-        except Exception as e:
-            print(f"[{name}] 失败: {type(e).__name__}: {e}")
-    return None
-
-
-author = fetch_author(os.environ["GOOGLE_SCHOLAR_ID"])
-if author is None:
-    print("所有方式均失败，保留上一次的引用数据。")
-    sys.exit(1)
-
-author["updated"] = str(datetime.now())
-author["publications"] = {v["author_pub_id"]: v for v in author["publications"]}
-print(json.dumps(author, indent=2))
-
-print("正在创建结果目录...")
-os.makedirs("results", exist_ok=True)
-
-print("正在保存作者数据...")
-with open("results/gs_data.json", "w") as outfile:
-    json.dump(author, outfile, ensure_ascii=False)
-
-print("正在生成 Shields.io 数据...")
-shieldio_data = {
-    "schemaVersion": 1,
-    "label": "citations",
-    "message": f"{author.get('citedby', 0)}",
+SCHOLAR_ID = os.environ["GOOGLE_SCHOLAR_ID"]
+SCRAPER_API_KEY = os.environ.get("SCRAPER_API_KEY")
+PAGE_SIZE = 100
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 }
 
-print("正在保存 Shields.io 数据...")
-with open("results/gs_data_shieldsio.json", "w") as outfile:
-    json.dump(shieldio_data, outfile, ensure_ascii=False)
 
-print("数据处理完成。")
+def profile_url(cstart):
+    return (
+        "https://scholar.google.com/citations?hl=en"
+        f"&user={SCHOLAR_ID}&cstart={cstart}&pagesize={PAGE_SIZE}"
+    )
+
+
+def fetch_via_scraperapi(url):
+    r = requests.get(
+        "https://api.scraperapi.com/",
+        params={"api_key": SCRAPER_API_KEY, "url": url},
+        timeout=90,
+    )
+    r.raise_for_status()
+    return r.text
+
+
+def fetch_direct(url):
+    r = requests.get(url, headers=HEADERS, timeout=30)
+    r.raise_for_status()
+    return r.text
+
+
+def parse_int(text):
+    text = (text or "").strip().replace(",", "")
+    return int(text) if text.isdigit() else 0
+
+
+def parse_profile(fetch):
+    html = fetch(profile_url(0))
+    soup = BeautifulSoup(html, "html.parser")
+    name_el = soup.select_one("#gsc_prf_in")
+    if name_el is None:
+        raise RuntimeError("Profile page not recognised (blocked or CAPTCHA?)")
+
+    author = {
+        "scholar_id": SCHOLAR_ID,
+        "name": name_el.get_text(strip=True),
+        "affiliation": (soup.select_one(".gsc_prf_il") or name_el).get_text(strip=True),
+    }
+
+    # Stats table: rows Citations / h-index / i10-index, columns All / Since 20xx
+    cells = [parse_int(td.get_text()) for td in soup.select("#gsc_rsb_st td.gsc_rsb_std")]
+    if len(cells) < 6:
+        raise RuntimeError("Could not parse citation stats table")
+    (author["citedby"], author["citedby5y"], author["hindex"],
+     author["hindex5y"], author["i10index"], author["i10index5y"]) = cells[:6]
+
+    publications = {}
+    cstart = 0
+    while True:
+        rows = soup.select("tr.gsc_a_tr")
+        for row in rows:
+            link = row.select_one("a.gsc_a_at")
+            if link is None:
+                continue
+            href = link.get("href") or link.get("data-href") or ""
+            m = re.search(r"citation_for_view=([\w-]+:[\w-]+)", href)
+            if not m:
+                continue
+            pub_id = m.group(1)
+            year_el = row.select_one(".gsc_a_y span")
+            publications[pub_id] = {
+                "author_pub_id": pub_id,
+                "bib": {
+                    "title": link.get_text(strip=True),
+                    "pub_year": year_el.get_text(strip=True) if year_el else "",
+                },
+                "num_citations": parse_int(
+                    (row.select_one("a.gsc_a_ac") or link).get_text()
+                    if row.select_one("a.gsc_a_ac") else ""
+                ),
+            }
+        if len(rows) < PAGE_SIZE:
+            break
+        cstart += PAGE_SIZE
+        soup = BeautifulSoup(fetch(profile_url(cstart)), "html.parser")
+
+    if not publications:
+        raise RuntimeError("No publications parsed")
+    author["publications"] = publications
+    return author
+
+
+def main():
+    strategies = [("direct", fetch_direct)]
+    if SCRAPER_API_KEY:
+        strategies.insert(0, ("ScraperAPI", fetch_via_scraperapi))
+
+    author = None
+    for name, fetch in strategies:
+        try:
+            print(f"正在获取 Google Scholar 数据 ({name})...")
+            author = parse_profile(fetch)
+            break
+        except Exception as e:
+            print(f"[{name}] 失败: {type(e).__name__}: {e}")
+    if author is None:
+        print("所有方式均失败，保留上一次的引用数据。")
+        sys.exit(1)
+
+    author["updated"] = str(datetime.now())
+    print(f"{author['name']}: {author['citedby']} citations, "
+          f"{len(author['publications'])} publications")
+
+    os.makedirs("results", exist_ok=True)
+    with open("results/gs_data.json", "w") as f:
+        json.dump(author, f, ensure_ascii=False)
+    with open("results/gs_data_shieldsio.json", "w") as f:
+        json.dump({"schemaVersion": 1, "label": "citations",
+                   "message": f"{author['citedby']}"}, f, ensure_ascii=False)
+    print("数据处理完成。")
+
+
+if __name__ == "__main__":
+    main()
