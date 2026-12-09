@@ -6,12 +6,22 @@ import sys
 
 
 def fetch_author(scholar_id):
-    """Try a direct connection first, then fall back to free rotating proxies."""
+    """Try ScraperAPI (if a key is set), then a direct connection, then free proxies."""
     strategies = [("direct", None), ("free proxies", "free")]
+    scraper_api_key = os.environ.get("SCRAPER_API_KEY")
+    if scraper_api_key:
+        strategies.insert(0, ("ScraperAPI", "scraperapi"))
     for name, mode in strategies:
         try:
             print(f"正在查找作者信息 ({name})...")
-            if mode == "free":
+            if mode == "scraperapi":
+                pg = ProxyGenerator()
+                if not pg.ScraperAPI(scraper_api_key):
+                    raise RuntimeError("ScraperAPI setup failed (check the API key)")
+                # Pass pg as the secondary too; otherwise scholarly tries FreeProxies,
+                # which crashes when the free proxy list is empty.
+                scholarly.use_proxy(pg, pg)
+            elif mode == "free":
                 pg = ProxyGenerator()
                 pg.FreeProxies()
                 scholarly.use_proxy(pg)
