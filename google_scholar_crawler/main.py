@@ -12,8 +12,11 @@ from datetime import datetime
 import requests
 from bs4 import BeautifulSoup
 
-SCHOLAR_ID = os.environ["GOOGLE_SCHOLAR_ID"]
-SCRAPER_API_KEY = os.environ.get("SCRAPER_API_KEY")
+_raw_id = os.environ["GOOGLE_SCHOLAR_ID"]
+SCHOLAR_ID = _raw_id.strip()
+print(f"Scholar ID: len={len(_raw_id)} (stripped {len(SCHOLAR_ID)}), "
+      f"looks valid: {bool(re.fullmatch(r'[A-Za-z0-9_-]{12}', SCHOLAR_ID))}")
+SCRAPER_API_KEY = (os.environ.get("SCRAPER_API_KEY") or "").strip() or None
 PAGE_SIZE = 100
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -46,6 +49,8 @@ def fetch_via_scraperapi(url):
             return r.text
         errors.append(f"{label}: HTTP {r.status_code} {r.text[:120]!r}")
         print(f"  ScraperAPI tier '{label}' failed: HTTP {r.status_code} {r.text[:120]!r}")
+        if r.status_code == 404:  # Google itself said 404; a pricier tier won't help
+            break
     raise RuntimeError("all ScraperAPI tiers failed: " + " | ".join(errors))
 
 
