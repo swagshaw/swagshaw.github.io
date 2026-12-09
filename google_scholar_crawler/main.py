@@ -1,7 +1,7 @@
 """Fetch Google Scholar profile stats and write them as JSON for the website.
 
-Pages are fetched through ScraperAPI's HTTP API when SCRAPER_API_KEY is set
-(Google Scholar blocks GitHub Actions IPs), otherwise directly.
+Google Scholar blocks GitHub Actions IPs, so this runs on a local Mac via
+launchd (see local/install.sh).
 """
 import json
 import os
@@ -16,7 +16,6 @@ _raw_id = os.environ["GOOGLE_SCHOLAR_ID"]
 SCHOLAR_ID = _raw_id.strip()
 print(f"Scholar ID: len={len(_raw_id)} (stripped {len(SCHOLAR_ID)}), "
       f"looks valid: {bool(re.fullmatch(r'[A-Za-z0-9_-]{12}', SCHOLAR_ID))}")
-SCRAPER_API_KEY = (os.environ.get("SCRAPER_API_KEY") or "").strip() or None
 PAGE_SIZE = 100
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -29,29 +28,6 @@ def profile_url(cstart):
         "https://scholar.google.com/citations?hl=en"
         f"&user={SCHOLAR_ID}&cstart={cstart}&pagesize={PAGE_SIZE}"
     )
-
-
-# Cheapest tier first; higher tiers cost more credits but get past stricter blocks.
-SCRAPERAPI_TIERS = [{}, {"premium": "true"}, {"ultra_premium": "true"}]
-
-
-def fetch_via_scraperapi(url):
-    errors = []
-    for tier in SCRAPERAPI_TIERS:
-        label = ",".join(tier) or "standard"
-        r = requests.get(
-            "https://api.scraperapi.com/",
-            params={"api_key": SCRAPER_API_KEY, "url": url, "country_code": "us", **tier},
-            timeout=90,
-        )
-        if r.ok and "gsc_a_tr" in r.text:
-            print(f"  ScraperAPI tier '{label}' OK, credit cost: {r.headers.get('sa-credit-cost', '?')}")
-            return r.text
-        errors.append(f"{label}: HTTP {r.status_code} {r.text[:120]!r}")
-        print(f"  ScraperAPI tier '{label}' failed: HTTP {r.status_code} {r.text[:120]!r}")
-        if r.status_code == 404:  # Google itself said 404; a pricier tier won't help
-            break
-    raise RuntimeError("all ScraperAPI tiers failed: " + " | ".join(errors))
 
 
 def fetch_direct(url):
@@ -123,8 +99,6 @@ def parse_profile(fetch):
 
 def main():
     strategies = [("direct", fetch_direct)]
-    if SCRAPER_API_KEY:
-        strategies.insert(0, ("ScraperAPI", fetch_via_scraperapi))
 
     author = None
     for name, fetch in strategies:

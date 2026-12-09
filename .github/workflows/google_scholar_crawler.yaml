@@ -1,9 +1,9 @@
 name: Get Citation Data
 
-on: 
+# Scheduled runs now happen on the owner's Mac (see google_scholar_crawler/local/),
+# because Google Scholar blocks GitHub Actions IPs. Kept for manual runs only.
+on:
   workflow_dispatch:
-  schedule:
-    - cron:  '0 8 */3 * *'
 
 jobs:
   build:
@@ -37,7 +37,6 @@ jobs:
         git push "${remote_repo}" HEAD:google-scholar-stats --force
       env:
         GOOGLE_SCHOLAR_ID: ${{ secrets.GOOGLE_SCHOLAR_ID }}
-        SCRAPER_API_KEY: ${{ secrets.SCRAPER_API_KEY }}
 
     - name: Purge jsDelivr Cache
       continue-on-error: true
