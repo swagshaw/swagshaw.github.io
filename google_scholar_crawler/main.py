@@ -28,14 +28,25 @@ def profile_url(cstart):
     )
 
 
+# Cheapest tier first; higher tiers cost more credits but get past stricter blocks.
+SCRAPERAPI_TIERS = [{}, {"premium": "true"}, {"ultra_premium": "true"}]
+
+
 def fetch_via_scraperapi(url):
-    r = requests.get(
-        "https://api.scraperapi.com/",
-        params={"api_key": SCRAPER_API_KEY, "url": url},
-        timeout=90,
-    )
-    r.raise_for_status()
-    return r.text
+    errors = []
+    for tier in SCRAPERAPI_TIERS:
+        label = ",".join(tier) or "standard"
+        r = requests.get(
+            "https://api.scraperapi.com/",
+            params={"api_key": SCRAPER_API_KEY, "url": url, "country_code": "us", **tier},
+            timeout=90,
+        )
+        if r.ok and "gsc_a_tr" in r.text:
+            print(f"  ScraperAPI tier '{label}' OK, credit cost: {r.headers.get('sa-credit-cost', '?')}")
+            return r.text
+        errors.append(f"{label}: HTTP {r.status_code} {r.text[:120]!r}")
+        print(f"  ScraperAPI tier '{label}' failed: HTTP {r.status_code} {r.text[:120]!r}")
+    raise RuntimeError("all ScraperAPI tiers failed: " + " | ".join(errors))
 
 
 def fetch_direct(url):
